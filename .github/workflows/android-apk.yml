@@ -14,37 +14,23 @@ jobs:
     container:
       image: barichello/godot-ci:4.3
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore Godot project
+      - name: Prepare Android debug signing
         run: |
-          mkdir -p project
-          base64 -d project_bundle.zip.b64 > /tmp/emerald-project.zip
-          unzip -oq /tmp/emerald-project.zip -d project
-
-      - name: Prepare Godot export templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates/
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
-            mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable
-          fi
           mkdir -p /root/.android
           keytool -genkeypair -v -keystore /root/.android/debug.keystore \
             -storepass android -alias androiddebugkey -keypass android \
             -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          sed -i 's|keystore/debug=""|keystore/debug="/root/.android/debug.keystore"|' project/export_presets.cfg
 
-      - name: Import and export Android APK
-        env:
-          ANDROID_HOME: /usr/lib/android-sdk
-          ANDROID_SDK_ROOT: /usr/lib/android-sdk
+      - name: Import and export APK
         run: |
           mkdir -p build
-          godot --headless --editor --path project --quit
-          godot --headless --path project --verbose --export-debug "Android" build/EmeraldAngler.apk
+          godot --headless --editor --path . --quit
+          godot --headless --path . --export-debug "Android" build/EmeraldAngler.apk
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: EmeraldAngler-Android
